@@ -180,13 +180,20 @@ export interface PlaygroundResult {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getToken();
+  // Only declare a JSON content type when there is actually a body. Fastify
+  // rejects an empty body sent with `content-type: application/json`, which
+  // broke bodyless POSTs such as /api/auth/demo and /api/auth/logout.
+  const headers: Record<string, string> = {
+    ...(init?.body !== undefined && init?.body !== null
+      ? { 'content-type': 'application/json' }
+      : {}),
+    ...(token ? { authorization: `Bearer ${token}` } : {}),
+    ...((init?.headers as Record<string, string> | undefined) ?? {}),
+  };
+
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
-    headers: {
-      'content-type': 'application/json',
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers ?? {}),
-    },
+    headers,
     cache: 'no-store',
   });
 

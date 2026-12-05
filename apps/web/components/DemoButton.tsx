@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Loader2 } from 'lucide-react';
-import { api, setToken } from '@/lib/api';
+import { API_URL, api, setToken } from '@/lib/api';
 
 /**
  * One-click demo entry. Signs into the seeded demo account and lands in the
@@ -23,7 +23,10 @@ export function DemoButton({ className = '' }: { className?: string }) {
       setToken(result.token);
       router.push('/dashboard');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'demo unavailable');
+      // Name the API origin: the most common deployment failure is a build-time
+      // NEXT_PUBLIC_API_URL that still points at localhost.
+      const message = err instanceof Error ? err.message : 'demo unavailable';
+      setError(`${message} — API: ${API_URL}`);
       setBusy(false);
     }
   };
