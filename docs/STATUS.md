@@ -3,6 +3,10 @@
 **Written to be honest rather than flattering.** Where something is unverified,
 it says so.
 
+**Deployed:** <https://flag-forge-mu.vercel.app> (Vercel) → <https://flagforge-api-3a2t.onrender.com>
+(Render free tier) with Neon PostgreSQL and Upstash Redis. Verified 5 Dec 2026:
+demo login, flag list, `/demo` ten-account rollout, and no browser console errors.
+
 ---
 
 ## 1. What it is, in one paragraph
@@ -132,7 +136,21 @@ Verified by execution, not by inspection.
 | **Redis Pub/Sub invalidation** | **Verified in CI** — two cache instances converge on a new version without a second database read |
 | **End-to-end smoke** | **Verified in CI** — boot, readiness `200`, `flagforge_*` metrics series, SDK key rotation grace, batch evaluation, both AI endpoints, and `401`s for anonymous, forged and unknown-key calls |
 
-Pipeline is green at commit `d3dc4d6`: both `Typecheck · Lint · Test` and `Build · Migrate · Seed · Smoke` pass.
+Pipeline is green at commit `ca1d5c2`: both `Typecheck · Lint · Test` and
+`Build · Migrate · Seed · Smoke` pass.
+
+**Production, verified 5 Dec 2026** against the real deployment
+(`flag-forge-mu.vercel.app` → `flagforge-api-3a2t.onrender.com` → Neon + Upstash):
+
+| Check | Result |
+| --- | --- |
+| `GET /health/ready` | `200` with `postgres: ok`, `redis: ok` |
+| Deployed bundle's API origin | `onrender.com` — not `localhost` |
+| CORS preflight from the Vercel origin | `access-control-allow-origin` matches |
+| One-click demo login | token issued, landed on `/dashboard/flags` |
+| Flag list read from Neon | all four seeded flags |
+| `/demo` ten-account table | `6/10` accounts on `new-checkout-flow`; allow-listed account `NEW`, block-listed `OLD` |
+| Browser console | no errors |
 
 ---
 
@@ -140,15 +158,16 @@ Pipeline is green at commit `d3dc4d6`: both `Typecheck · Lint · Test` and `Bui
 
 This is the most important section.
 
-The migrations, the journey test and the Redis invalidation test are now verified
-in CI. What genuinely remains unexecuted:
+The migrations, the journey test, the Redis invalidation test and the production
+deployment are now verified. What genuinely remains unexercised:
 
 | Thing | Status | Risk |
 | --- | --- | --- |
-| Multi-machine cache coherence | In-process two-instance invalidation is verified in CI, but no two real API processes have ever shared one Redis. | The remaining gap in the core architectural claim. Medium–high. |
+| Multi-machine cache coherence | In-process two-instance invalidation is verified in CI, and the deployed API runs a single instance. No two real API processes have ever shared one Redis. | The remaining gap in the core architectural claim. Medium. |
 | k6 load test | Script exists, never run at load | Thresholds are unvalidated assertions. Medium. |
-| Docker image build (`Dockerfile.api`, `Dockerfile.web`) | Never built — no Docker locally or in CI | A build error would surface only at first deploy. Medium. |
-| Any deployment at all | **Never deployed** | Highest. |
+| `Dockerfile.api` built from scratch | Render builds it successfully, but never on a workstation or in CI | Low now that a real build succeeds. |
+| `Dockerfile.web` | Never used — the web app deploys to Vercel from source | Low. |
+| Free-tier cold starts | Render sleeps after inactivity | A first visitor waits 30–60s. Medium for first impressions. |
 
 ---
 
@@ -271,15 +290,14 @@ server-side use.
 
 In rough order, if you put real traffic on this tomorrow:
 
-1. **The Docker image build** — never built; a container failure would surface
-   only at first deploy.
+1. **Render's free tier sleeping** — the first visitor after ~15 minutes idle
+   waits 30–60s for a cold start. An open SSE connection keeps it awake.
 2. **Multi-machine cache coherence** — in-process two-instance invalidation is
    verified, but no two real API processes have shared one Redis. The design is
    sound; it is unexercised.
 3. **Per-evaluation round trips under server-side load** — see §7.
 4. **The SSE hub** — every connected client lives in one process's memory map,
-   with no cap on connections and no cross-instance client fan-out beyond Redis
-   invalidation.
+   with no cap on connections.
 5. **PostgreSQL as a single point of failure** — no replica, no failover, no
    documented backup/restore.
 6. **The audit log** — it can be edited, and deleting an environment takes its
@@ -301,6 +319,6 @@ languages. It is not a product; it is a well-built system.
 **Compared to how it was described to you earlier:** the *engineering* is
 genuinely substantial — 122 tests, real migrations, CI, a working product with
 auth and tenancy. The *product surface* is a meaningful subset of LaunchDarkly's
-core, missing most of the enterprise and experimentation layers. And the one
-claim that matters most for a portfolio — "people can use it" — is currently
-false, because it has never been deployed.
+core, missing most of the enterprise and experimentation layers. As of 5 Dec 2026
+it is deployed and walkable at <https://flag-forge-mu.vercel.app>, which was the
+one thing missing for a portfolio.

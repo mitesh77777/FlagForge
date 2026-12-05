@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/mitesh77777/FlagForge/actions/workflows/ci.yml/badge.svg)](https://github.com/mitesh77777/FlagForge/actions/workflows/ci.yml)
 
+**Live demo:** <https://flag-forge-mu.vercel.app> · API: <https://flagforge-api-3a2t.onrender.com> · sign in with `demo@flagforge.dev` / `demo1234`, or open `/demo` to see ten accounts where one gets a feature and another does not.
+
 A production-grade **feature flag & gradual rollout engine** — a lean LaunchDarkly alternative built as a TypeScript monorepo.
 
 Control plane and data plane are strictly separated, the read path is served from a two-tier cache (`L1` in-process → `L2` Redis → PostgreSQL only on a cold miss), changes propagate over Redis Pub/Sub and reach clients over Server-Sent Events, and an **AI rule compiler** turns plain English into a validated targeting AST — dry-running its blast radius against 1,000 synthetic users before a human clicks **Approve & Publish**.
